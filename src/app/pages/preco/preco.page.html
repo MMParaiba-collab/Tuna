@@ -1,6 +1,6 @@
 <ion-content [fullscreen]="true" class="preco-content">
   <div class="preco-container">
-    
+
     <header class="header-section">
       <div class="brand-box">
         <div class="brand-icon-wrapper">
@@ -13,21 +13,31 @@
     <div class="status-bar">
       <div class="sync-info">
         <span class="sync-dot"></span>
-        <span>Sincronizado com o banco local</span>
+        <span>{{ ultimaAtualizacao() }}</span>
       </div>
     </div>
 
+    <!-- Acesso ao cadastro (CRUD da tabela preco_concorrente) -->
+    <button class="btn-gerenciar" (click)="gerenciarPrecos()">
+      <span class="btn-gerenciar-icone"><ion-icon name="pricetags-outline"></ion-icon></span>
+      <span class="btn-gerenciar-texto">
+        <strong>Preços de concorrentes ({{ totalPrecos() }})</strong>
+        <small>Consultar, incluir, editar e excluir</small>
+      </span>
+      <ion-icon class="btn-gerenciar-seta" name="chevron-forward-outline"></ion-icon>
+    </button>
+
     <div class="summary-cards-grid">
       <div class="summary-card">
-        <span class="summary-number">{{ totalForaMargem }}</span>
+        <span class="summary-number">{{ totalForaMargem() }}</span>
         <span class="summary-label">fora da margem</span>
       </div>
       <div class="summary-card">
-        <span class="summary-number">{{ totalDentroMargem }}</span>
+        <span class="summary-number">{{ totalDentroMargem() }}</span>
         <span class="summary-label">dentro da margem</span>
       </div>
       <div class="summary-card">
-        <span class="summary-number highlight">{{ diferencaMedia > 0 ? '+' + diferencaMedia : diferencaMedia }}%</span>
+        <span class="summary-number highlight">{{ diferencaMedia() > 0 ? '+' + diferencaMedia() : diferencaMedia() }}%</span>
         <span class="summary-label">Diferença média</span>
       </div>
     </div>
@@ -39,44 +49,46 @@
       <div class="bars-chart-container">
         <div class="target-line"></div>
 
-        <div class="bar-row" *ngFor="let p of produtos">
-          <span class="bar-label">{{ p.nome }}</span>
-          <div class="bar-track">
-            <div class="bar-fill" 
-                 [ngClass]="{'low-margin': MathAbs(calcularDiferencaPercentual(p.precoLoja, p.precoMercado)) <= MARGEM_TOLERADA}" 
-                 [style.width.%]="MathMin(MathAbs(calcularDiferencaPercentual(p.precoLoja, p.precoMercado)) * 5, 100)">
+        @for (p of produtos(); track p.id) {
+          <div class="bar-row">
+            <span class="bar-label">{{ p.nome }}</span>
+            <div class="bar-track">
+              <div class="bar-fill"
+                   [ngClass]="{'low-margin': MathAbs(p.diferenca) <= MARGEM_TOLERADA}"
+                   [style.width.%]="MathMin(MathAbs(p.diferenca) * 5, 100)">
+              </div>
             </div>
+            <span class="bar-value">{{ p.diferenca >= 0 ? '+' : '' }}{{ p.diferenca }}%</span>
           </div>
-          <span class="bar-value">
-            {{ calcularDiferencaPercentual(p.precoLoja, p.precoMercado) >= 0 ? '+' : '' }}{{ calcularDiferencaPercentual(p.precoLoja, p.precoMercado) }}%
-          </span>
-        </div>
+        } @empty {
+          <p class="empty-alerts">Nenhum produto com preço de concorrente registrado.</p>
+        }
       </div>
+      @if (semComparacao() > 0) {
+        <p class="chart-subtitle">{{ semComparacao() }} produto(s) sem preço de concorrente registrado.</p>
+      }
     </div>
 
     <div class="content-card">
       <h2 class="card-section-title">Alertas de preço</h2>
-      
-      <div class="alerts-list">
-        <div *ngIf="produtosForaDaMargem.length === 0" class="empty-alerts" style="padding: 16px; text-align: center; color: var(--ion-color-medium);">
-          Nenhum produto fora da margem no momento.
-        </div>
 
-        <div class="alert-item" *ngFor="let p of produtosForaDaMargem">
-          <div class="alert-info">
-            <h3 class="item-name">{{ p.nome }}</h3>
-            <p class="store-price">Loja R$ {{ p.precoLoja | number:'1.2-2' }}</p>
-            <p class="market-price">Mercado R$ {{ p.precoMercado | number:'1.2-2' }} · Mercado Livre</p>
+      <div class="alerts-list">
+        @for (p of produtosForaDaMargem(); track p.id) {
+          <div class="alert-item">
+            <div class="alert-info">
+              <h3 class="item-name">{{ p.nome }}</h3>
+              <p class="store-price">Loja R$ {{ p.precoLoja | number:'1.2-2' }}</p>
+              <p class="market-price">Mercado R$ {{ p.precoMercado | number:'1.2-2' }} · {{ p.fonteMercado }}</p>
+            </div>
+            <div class="alert-trend">
+              <span class="trend-badge" [class.pos]="p.diferenca > 0">
+                {{ p.diferenca > 0 ? '+' : '' }}{{ p.diferenca }}%
+              </span>
+            </div>
           </div>
-          <div class="alert-trend">
-            <svg class="trend-line-svg" viewBox="0 0 50 20" fill="none">
-              <path d="M2 15L15 12L28 14L48 4" stroke="#121117" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span class="trend-badge pos">
-              +{{ calcularDiferencaPercentual(p.precoLoja, p.precoMercado) }}%
-            </span>
-          </div>
-        </div>
+        } @empty {
+          <div class="empty-alerts">Nenhum produto fora da margem no momento.</div>
+        }
       </div>
     </div>
 

@@ -217,3 +217,18 @@
     line-height: 1.4;
   }
 }
+.btn-gerenciar {
+  margin-bottom: 18px;
+}
+
+.btn-importar {
+  &[disabled] {
+    opacity: 0.8;
+  }
+
+  ion-spinner {
+    width: 14px;
+    height: 14px;
+    color: #FFFFFF;
+  }
+}

@@ -1,6 +1,6 @@
 <ion-content [fullscreen]="true" class="cliente-content">
   <div class="cliente-container">
-    
+
     <header class="header-section">
       <div class="brand-box">
         <div class="brand-icon-wrapper">
@@ -13,28 +13,38 @@
     <div class="status-bar">
       <div class="sync-info">
         <span class="sync-dot"></span>
-        <span>{{ ultimaAtualizacao }}</span>
+        <span>{{ ultimaAtualizacao() }}</span>
       </div>
     </div>
 
+    <!-- Acesso ao cadastro (CRUD da tabela cliente) -->
+    <button class="btn-gerenciar" (click)="gerenciarClientes()">
+      <span class="btn-gerenciar-icone"><ion-icon name="person-add-outline"></ion-icon></span>
+      <span class="btn-gerenciar-texto">
+        <strong>Gerenciar clientes ({{ listaClientes().length }})</strong>
+        <small>Consultar, incluir, editar e excluir</small>
+      </span>
+      <ion-icon class="btn-gerenciar-seta" name="chevron-forward-outline"></ion-icon>
+    </button>
+
     <div class="summary-cards-grid">
       <div class="summary-card">
-        <span class="summary-number">{{ qtdIniciantes }}</span>
+        <span class="summary-number">{{ qtdIniciantes() }}</span>
         <span class="summary-label">Iniciantes</span>
       </div>
       <div class="summary-card">
-        <span class="summary-number">{{ qtdIntermediarios }}</span>
+        <span class="summary-number">{{ qtdIntermediarios() }}</span>
         <span class="summary-label">Intermediários</span>
       </div>
       <div class="summary-card">
-        <span class="summary-number">{{ qtdProfissionais }}</span>
+        <span class="summary-number">{{ qtdProfissionais() }}</span>
         <span class="summary-label">Profissionais</span>
       </div>
     </div>
 
     <div class="content-card">
       <h2 class="card-section-title">Clientes por nível</h2>
-      
+
       <div class="chart-legend-top">
         <span class="legend-box-item"><span class="box-sq"></span> Total</span>
         <span class="legend-box-item"><span class="line-sq"></span> Ativos (30 dias)</span>
@@ -42,77 +52,86 @@
 
       <div class="bar-chart-vertical">
         <div class="grid-lines">
-          <span>20</span>
-          <span>15</span>
-          <span>10</span>
-          <span>5</span>
-          <span>0</span>
+          @for (m of marcasEscala(); track $index) {
+            <span>{{ m }}</span>
+          }
         </div>
 
         <div class="bars-area">
           <div class="bar-col">
-            <span class="bar-top-val">{{ qtdIniciantes }}</span>
-            <div class="bar-column" [style.height.%]="(qtdIniciantes / 20) * 100"></div>
+            <span class="bar-top-val">{{ qtdIniciantes() }}</span>
+            <div class="bar-column" [style.height.%]="altura(qtdIniciantes())"></div>
             <span class="bar-cat">Iniciante</span>
           </div>
 
           <div class="bar-col">
-            <span class="bar-top-val">{{ qtdIntermediarios }}</span>
-            <div class="bar-column intermediario" [style.height.%]="(qtdIntermediarios / 20) * 100"></div>
+            <span class="bar-top-val">{{ qtdIntermediarios() }}</span>
+            <div class="bar-column intermediario" [style.height.%]="altura(qtdIntermediarios())"></div>
             <span class="bar-cat">Intermediário</span>
           </div>
 
           <div class="bar-col">
-            <span class="bar-top-val">{{ qtdProfissionais }}</span>
-            <div class="bar-column profissional" [style.height.%]="(qtdProfissionais / 20) * 100"></div>
+            <span class="bar-top-val">{{ qtdProfissionais() }}</span>
+            <div class="bar-column profissional" [style.height.%]="altura(qtdProfissionais())"></div>
             <span class="bar-cat">Profissional</span>
           </div>
         </div>
 
         <svg class="trend-overlay-svg" viewBox="0 0 300 120" preserveAspectRatio="none">
-          <path [attr.d]="'M 52 ' + (90 - (qtdIniciantes * 5)) + ' L 150 ' + (90 - (qtdIntermediarios * 5)) + ' L 248 ' + (90 - (qtdProfissionais * 5))" fill="none" stroke="#121117" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle [attr.cx]="52" [attr.cy]="90 - (qtdIniciantes * 5)" r="4" fill="#121117" />
-          <circle [attr.cx]="150" [attr.cy]="90 - (qtdIntermediarios * 5)" r="4" fill="#121117" />
-          <circle [attr.cx]="248" [attr.cy]="90 - (qtdProfissionais * 5)" r="4" fill="#121117" />
+          <path [attr.d]="'M 52 ' + yAtivos(ativosIniciantes()) + ' L 150 ' + yAtivos(ativosIntermediarios()) + ' L 248 ' + yAtivos(ativosProfissionais())" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="52" [attr.cy]="yAtivos(ativosIniciantes())" r="4" fill="#10B981" />
+          <circle cx="150" [attr.cy]="yAtivos(ativosIntermediarios())" r="4" fill="#10B981" />
+          <circle cx="248" [attr.cy]="yAtivos(ativosProfissionais())" r="4" fill="#10B981" />
         </svg>
       </div>
     </div>
 
     <div class="content-card">
       <h2 class="card-section-title">Recomendações por cliente</h2>
-      
+
       <div class="clients-list">
-        <!-- Lista dinâmica baseada no DatabaseService -->
-        <div class="client-item" *ngFor="let cliente of listaClientes">
-          <div class="client-header-row">
-            <div class="client-avatar-name">
-              <div class="avatar-circle" [ngClass]="{
+        @for (cliente of listaClientes(); track cliente.id) {
+          <div class="client-item">
+            <div class="client-header-row">
+              <div class="client-avatar-name">
+                <div class="avatar-circle" [ngClass]="{
+                  'iniciante': cliente.nivel === 'Iniciante',
+                  'intermediario': cliente.nivel === 'Intermediário',
+                  'profissional': cliente.nivel === 'Profissional'
+                }">
+                  {{ cliente.iniciais }}
+                </div>
+                <div class="client-text-info">
+                  <h3 class="client-name">{{ cliente.nome }}</h3>
+                  <p class="client-time">
+                    @if (cliente.diasUltimaCompra === null) {
+                      Sem compras registradas
+                    } @else if (cliente.diasUltimaCompra === 0) {
+                      Última compra hoje · R$ {{ cliente.totalGasto | number:'1.2-2' }} no total
+                    } @else {
+                      Última compra há {{ cliente.diasUltimaCompra }} {{ cliente.diasUltimaCompra === 1 ? 'dia' : 'dias' }} · R$ {{ cliente.totalGasto | number:'1.2-2' }} no total
+                    }
+                  </p>
+                </div>
+              </div>
+
+              <span class="level-badge" [ngClass]="{
                 'iniciante': cliente.nivel === 'Iniciante',
                 'intermediario': cliente.nivel === 'Intermediário',
                 'profissional': cliente.nivel === 'Profissional'
               }">
-                {{ cliente.iniciais }}
-              </div>
-              <div class="client-text-info">
-                <h3 class="client-name">{{ cliente.nome }}</h3>
-                <p class="client-time">Última compra há {{ cliente.diasUltimaCompra }} dias</p>
-              </div>
+                {{ cliente.nivel }}
+              </span>
             </div>
-            
-            <span class="level-badge" [ngClass]="{
-              'iniciante': cliente.nivel === 'Iniciante',
-              'intermediario': cliente.nivel === 'Intermediário',
-              'profissional': cliente.nivel === 'Profissional'
-            }">
-              {{ cliente.nivel }}
-            </span>
-          </div>
 
-          <div class="client-suggestion">
-            <ion-icon name="bulb-outline" class="bulb-icon"></ion-icon>
-            <span>Sugestão: {{ cliente.sugestaoCompra }}</span>
+            <div class="client-suggestion">
+              <ion-icon name="bulb-outline" class="bulb-icon"></ion-icon>
+              <span>Sugestão: {{ cliente.sugestaoCompra }}</span>
+            </div>
           </div>
-        </div>
+        } @empty {
+          <p class="client-time">Nenhum cliente cadastrado.</p>
+        }
       </div>
     </div>
 

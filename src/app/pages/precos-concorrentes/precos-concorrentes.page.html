@@ -1,0 +1,113 @@
+<ion-header class="ion-no-border cadastro-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/preco" text="Voltar"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Preços de concorrentes</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Buscar por produto, concorrente ou fonte"
+      [debounce]="150"
+      [value]="busca()"
+      (ionInput)="busca.set($any($event).detail.value ?? '')">
+    </ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="cadastro-content">
+  <div class="cadastro-container">
+    <p class="cadastro-resumo">
+      {{ filtrados().length }} de {{ total() }} registro(s) · tabela <code>preco_concorrente</code>
+    </p>
+
+    @for (r of filtrados(); track r.id) {
+      <div class="registro-card" (click)="editar(r)">
+        <div class="registro-info">
+          <h3>{{ r.produtoNome }}</h3>
+          <p>{{ r.concorrente }} · {{ r.fonte }} · {{ formatarData(r.data_coleta) }}</p>
+          <p class="destaque">
+            Concorrente R$ {{ r.preco | number:'1.2-2' }}
+            @if (r.precoLoja !== null) {
+              · Loja R$ {{ r.precoLoja | number:'1.2-2' }}
+            }
+            @if (r.diferenca !== null) {
+              <span class="badge" [class.alerta]="r.diferenca > margem || r.diferenca < -margem" [class.ok]="r.diferenca <= margem && r.diferenca >= -margem">
+                {{ r.diferenca > 0 ? '+' : '' }}{{ r.diferenca }}%
+              </span>
+            }
+          </p>
+        </div>
+        <div class="registro-acoes">
+          <ion-button fill="clear" aria-label="Editar" (click)="editar(r); $event.stopPropagation()">
+            <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+          </ion-button>
+          <ion-button fill="clear" color="danger" aria-label="Excluir" (click)="excluir(r); $event.stopPropagation()">
+            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </div>
+    } @empty {
+      <div class="vazio">
+        <ion-icon name="pricetag-outline"></ion-icon>
+        <p>{{ busca() ? 'Nenhum preço encontrado para a busca.' : 'Nenhum preço registrado. Toque em + para incluir.' }}</p>
+      </div>
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button (click)="novo()" aria-label="Novo preço">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+
+  <ion-modal [isOpen]="modalAberto()" (didDismiss)="fecharModal()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-buttons slot="start">
+            <ion-button (click)="fecharModal()">Cancelar</ion-button>
+          </ion-buttons>
+          <ion-title>{{ editandoId ? 'Editar preço' : 'Novo preço' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button [strong]="true" [disabled]="salvando()" (click)="salvar()">Salvar</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding form-content">
+        <ion-list lines="full">
+          <ion-item>
+            <ion-select label="Produto *" labelPlacement="stacked" [(ngModel)]="form.produto_id" placeholder="Selecione" interface="action-sheet" cancelText="Cancelar">
+              @for (p of produtos(); track p.id) {
+                <ion-select-option [value]="p.id">{{ p.nome }} (R$ {{ p.preco | number:'1.2-2' }})</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+          <ion-item>
+            <ion-select label="Concorrente (e-commerce) *" labelPlacement="stacked" [(ngModel)]="form.concorrente" placeholder="Selecione" interface="action-sheet" cancelText="Cancelar">
+              @for (c of concorrentes; track c) {
+                <ion-select-option [value]="c">{{ c }}</ion-select-option>
+              }
+              @if (form.concorrente && !concorrentes.includes(form.concorrente)) {
+                <ion-select-option [value]="form.concorrente">{{ form.concorrente }}</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+          <ion-item>
+            <ion-input label="Preço praticado (R$) *" labelPlacement="stacked" type="number" inputmode="decimal" min="0" step="0.01" [(ngModel)]="form.preco"></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-input label="Fonte da coleta *" labelPlacement="stacked" [(ngModel)]="form.fonte" placeholder="ex.: Coleta manual"></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-input label="Data da coleta *" labelPlacement="stacked" type="date" [(ngModel)]="form.data_coleta"></ion-input>
+          </ion-item>
+        </ion-list>
+        <p class="form-nota">* campos obrigatórios. O menor preço mais recente entre os concorrentes é usado na análise da tela Meu preço.</p>
+        @if (editandoId) {
+          <p class="form-nota">Registro id {{ editandoId }} da tabela <code>preco_concorrente</code>.</p>
+        }
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

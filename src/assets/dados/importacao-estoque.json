@@ -1,0 +1,10 @@
+{
+  "origem": "Sistema de gestão da loja (exportação de estoque)",
+  "descricao": "Arquivo usado pelo botão Importar / Sincronizar. Produtos com código já cadastrado são atualizados; os novos são incluídos.",
+  "produtos": [
+    { "codigo": "prod-5", "nome": "Encordoamento Elixir p/ Guitarra 0.9", "categoria": "Acessórios", "marca": "Elixir", "preco": 135, "quantidade": 12 },
+    { "codigo": "prod-7", "nome": "Pedal Distortion Boss GT-1", "categoria": "Pedais", "marca": "Boss", "preco": 1620, "quantidade": 6 },
+    { "codigo": "prod-9", "nome": "Guitarra Fender Squier Sonic Stratocaster", "categoria": "Cordas", "marca": "Fender", "preco": 1899, "quantidade": 3 },
+    { "codigo": "prod-10", "nome": "Afinador Clip Korg", "categoria": "Acessórios", "marca": "Korg", "preco": 89, "quantidade": 15 }
+  ]
+}

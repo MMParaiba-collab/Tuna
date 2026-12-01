@@ -15,23 +15,27 @@
         <span class="brand-name">Tuna</span>
       </div>
       
-      <button class="notification-btn" aria-label="Notificações">
-        <ion-icon name="notifications-outline"></ion-icon>
+      <button class="notification-btn" aria-label="Notificações" (click)="abrirAlertas()">
+        <ion-icon name="notifications-outline"></ion-icon>@if (alertas().length) {<span class="notification-badge">{{ alertas().length }}</span>}
       </button>
     </header>
 
     <div class="status-bar">
-      <span class="current-date">{{ dataAtual }}</span>
+      <span class="current-date">{{ dataAtual() }}</span>
       <div class="sync-info">
         <span class="sync-dot"></span>
-        <span>{{ ultimaAtualizacao }}</span>
+        <span>{{ ultimaAtualizacao() }}</span>
       </div>
     </div>
 
     <section class="welcome-section">
-      <h1 class="greeting-title">{{ saudacao }}</h1>
+      <h1 class="greeting-title">{{ saudacao() }}</h1>
       <p class="greeting-subtitle">Seu negócio está afinado hoje.</p>
     </section>
+
+    @if (erroBanco()) {
+      <div class="erro-banco">Não foi possível abrir o banco de dados local: {{ erroBanco() }}</div>
+    }
 
     <div class="cards-list">
 
@@ -44,9 +48,9 @@
             <ion-icon name="alert-circle-outline"></ion-icon>
           </div>
           <div class="metric-info">
-            <h2 class="metric-value">{{ qtdEncalhados }} {{ qtdEncalhados === 1 ? 'produto encalhado' : 'produtos encalhados' }}</h2>
-            <p class="metric-detail">{{ qtdEmAlta }} {{ qtdEmAlta === 1 ? 'item em alta' : 'itens em alta' }} no mercado</p>
-            <p class="metric-subdetail">{{ qtdParaRepor }} {{ qtdParaRepor === 1 ? 'item deve ser reposto' : 'itens devem ser repostos' }}</p>
+            <h2 class="metric-value">{{ qtdEncalhados() }} {{ qtdEncalhados() === 1 ? 'produto encalhado' : 'produtos encalhados' }}</h2>
+            <p class="metric-detail">{{ qtdEmAlta() }} {{ qtdEmAlta() === 1 ? 'item em alta' : 'itens em alta' }} no mercado</p>
+            <p class="metric-subdetail">{{ qtdParaRepor() }} {{ qtdParaRepor() === 1 ? 'item deve ser reposto' : 'itens devem ser repostos' }}</p>
           </div>
         </div>
         <div class="card-footer-action">
@@ -65,8 +69,8 @@
             <span class="currency-symbol">$</span>
           </div>
           <div class="metric-info">
-            <h2 class="metric-value">{{ qtdForaDaMargem }} {{ qtdForaDaMargem === 1 ? 'produto fora' : 'produtos fora' }} da margem</h2>
-            <p class="metric-detail">Diferença média: {{ diferencaMediaMercado >= 0 ? '+' : '' }}{{ diferencaMediaMercado }}% vs. mercado</p>
+            <h2 class="metric-value">{{ qtdForaDaMargem() }} {{ qtdForaDaMargem() === 1 ? 'produto fora' : 'produtos fora' }} da margem</h2>
+            <p class="metric-detail">Diferença média: {{ diferencaMediaMercado() >= 0 ? '+' : '' }}{{ diferencaMediaMercado() }}% vs. mercado</p>
           </div>
         </div>
         <div class="card-footer-action">
@@ -85,8 +89,8 @@
             <ion-icon name="people-outline"></ion-icon>
           </div>
           <div class="metric-info">
-            <h2 class="metric-value">{{ totalClientes }} {{ totalClientes === 1 ? 'cliente' : 'clientes' }}</h2>
-            <p class="metric-detail">Predominância: {{ nivelPredominante }}</p>
+            <h2 class="metric-value">{{ totalClientes() }} {{ totalClientes() === 1 ? 'cliente' : 'clientes' }}</h2>
+            <p class="metric-detail">Predominância: {{ nivelPredominante() }}</p>
           </div>
         </div>
         <div class="card-footer-action">
