@@ -1,0 +1,93 @@
+<ion-header class="ion-no-border cadastro-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/cliente" text="Voltar"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Clientes</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Buscar por nome, telefone, e-mail ou nível"
+      [debounce]="150"
+      [value]="busca()"
+      (ionInput)="busca.set($any($event).detail.value ?? '')">
+    </ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="cadastro-content">
+  <div class="cadastro-container">
+    <p class="cadastro-resumo">
+      {{ filtrados().length }} de {{ total() }} registro(s) · tabela <code>cliente</code>
+    </p>
+
+    @for (c of filtrados(); track c.id) {
+      <div class="registro-card" (click)="editar(c)">
+        <div class="registro-info">
+          <h3>{{ c.nome }} <span class="badge">{{ c.nivel }}</span></h3>
+          <p>{{ c.telefone || 'Sem telefone' }}</p>
+          <p>{{ c.email || 'Sem e-mail' }}</p>
+        </div>
+        <div class="registro-acoes">
+          <ion-button fill="clear" aria-label="Editar" (click)="editar(c); $event.stopPropagation()">
+            <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+          </ion-button>
+          <ion-button fill="clear" color="danger" aria-label="Excluir" (click)="excluir(c); $event.stopPropagation()">
+            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </div>
+    } @empty {
+      <div class="vazio">
+        <ion-icon name="people-outline"></ion-icon>
+        <p>{{ busca() ? 'Nenhum cliente encontrado para a busca.' : 'Nenhum cliente cadastrado. Toque em + para incluir.' }}</p>
+      </div>
+    }
+  </div>
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button (click)="novo()" aria-label="Novo cliente">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+
+  <ion-modal [isOpen]="modalAberto()" (didDismiss)="fecharModal()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-buttons slot="start">
+            <ion-button (click)="fecharModal()">Cancelar</ion-button>
+          </ion-buttons>
+          <ion-title>{{ editandoId ? 'Editar cliente' : 'Novo cliente' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button [strong]="true" [disabled]="salvando()" (click)="salvar()">Salvar</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding form-content">
+        <ion-list lines="full">
+          <ion-item>
+            <ion-input label="Nome *" labelPlacement="stacked" [(ngModel)]="form.nome" placeholder="ex.: Maria Oliveira" autocapitalize="words"></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-input label="Telefone" labelPlacement="stacked" type="tel" inputmode="tel" [(ngModel)]="form.telefone" placeholder="(54) 99999-1234"></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-input label="E-mail" labelPlacement="stacked" type="email" inputmode="email" [(ngModel)]="form.email" placeholder="nome@email.com"></ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-select label="Nível *" labelPlacement="stacked" [(ngModel)]="form.nivel" interface="action-sheet" cancelText="Cancelar">
+              @for (n of niveis; track n) {
+                <ion-select-option [value]="n">{{ n }}</ion-select-option>
+              }
+            </ion-select>
+          </ion-item>
+        </ion-list>
+        <p class="form-nota">* campos obrigatórios. O telefone deve ser único.</p>
+        @if (editandoId) {
+          <p class="form-nota">Registro id {{ editandoId }} da tabela <code>cliente</code>.</p>
+        }
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>
