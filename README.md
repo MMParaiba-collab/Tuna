@@ -16,6 +16,7 @@ Aplicativo móvel desenvolvido para o Projeto Integrador VI-B (Turma MA - TAS813
 8. [Tecnologias, bibliotecas e linguagens](#8-tecnologias-bibliotecas-e-linguagens)
 9. [Banco de dados local](#9-banco-de-dados-local)
 10. [Arquivo APK e Vídeo](#10-arquivo-apk-e-vídeo)
+11. [Histórico de versões](#11-histórico-de-versões)
 
 ---
 
@@ -77,6 +78,20 @@ Existe uma dificuldade de saber em qual nível musical os clientes estão. Com b
 | RNF04 | Usabilidade | A interface deve ser simples e objetiva, permitindo ao lojista consultar indicadores e recomendações com poucos toques |
 | RNF05 | Portabilidade | O aplicativo deve ser desenvolvido em Ionic/Angular e empacotado para Android com Capacitor |
 
+### 4.3 Situação da implementação (versão 1.1)
+
+| Requisito | Como está implementado |
+|---|---|
+| RF01 | O botão **Importar / Sincronizar** (tela Meu estoque) lê o arquivo de exportação do sistema da loja (`src/assets/dados/importacao-estoque.json`) e grava os produtos no SQLite: produtos com código já cadastrado são atualizados e os novos são incluídos. Os produtos também podem ser cadastrados, editados e excluídos manualmente |
+| RF02, RF04 | Tendências e preços de e-commerces ficam gravados nas tabelas `tendencia` e `preco_concorrente`. Os preços dos concorrentes podem ser cadastrados, editados e excluídos na tela de cadastro; a primeira execução grava dados de exemplo |
+| RF03 | A tela Meu estoque classifica os produtos em **em alta**, **encalhados** e **para repor** e lista oportunidades de compra |
+| RF05 | A tela Meu preço compara o preço da loja com o menor preço recente dos concorrentes e alerta quando a diferença passa da margem de 10% |
+| RF06, RF07 | Clientes podem ser cadastrados, editados e excluídos; a tela Meu cliente mostra os níveis, os clientes ativos e a sugestão de produto |
+| RF08 | A tela Sobre mostra os integrantes do grupo |
+| RNF01 | Todos os dados ficam no SQLite do aparelho; o app funciona sem internet |
+| RNF02 | Cada importação é registrada na tabela `sync_log`, e a data da última atualização aparece na Home |
+| RNF03 | A importação e as exclusões em cascata são feitas em **transação**: se algo falhar, nada é gravado pela metade |
+
 ---
 
 ## 5. Modelo ER do banco de dados local
@@ -89,7 +104,9 @@ O banco de dados local (SQLite) possui as seguintes entidades principais:
 * **preco_concorrente:** Registra os preços de e-commerces para comparar com os produtos da loja.
 * **cliente:** Cadastro dos clientes com sua respectiva classificação de nível.
 * **venda / item_venda:** Histórico de compras para rastreabilidade.
-* **sync_log:** Registro de auditoria das sincronizações com a nuvem.
+* **sync_log:** Registro de auditoria das importações e da carga inicial de dados.
+
+São **7 tabelas**, todas com pelo menos 4 colunas, e **4 relacionamentos** por chave estrangeira (listados no final do código DBML abaixo).
 
 **Código fonte do diagrama (DBML):**
 
@@ -167,16 +184,16 @@ Ref: item_venda.produto_id > produto.id
 
   ### 6.1 Tela principal (splash)
 
-**Objetivo:** apresentar a marca e iniciar a sincronização dos dados.
+**Objetivo:** apresentar a marca enquanto o banco de dados local é aberto.
 
 **Elementos principais:**
 - Selo "Offline-first", logo, nome e slogan do Tuna;
 - Botão "Abrir", que leva à tela Home;
 - Mensagem informando que os dados ficam disponíveis mesmo sem internet.
 
-**Requisitos atendidos:** RF01, RF02, RF04, RF06 (sincronização quando há internet) e RNF01.
+**Requisitos atendidos:** RNF01.
 
-**Dados utilizados:** `sync_log` (data e resultado da última sincronização).
+**Dados utilizados:** na primeira execução, o app cria as tabelas e grava os dados de exemplo (registro `CARGA_INICIAL` na `sync_log`).
 
 <p align="center">
 <img width="278" height="490" alt="PRINCIPAL" src="https://github.com/user-attachments/assets/be23db72-b245-470b-9ccd-087728a97cdc" />
@@ -190,7 +207,7 @@ Ref: item_venda.produto_id > produto.id
 
 **Elementos principais:**
 - Saudação e data da última atualização dos dados;
-- Sino de alertas;
+- Sino de alertas com contador, que lista os produtos encalhados, para repor e com preço fora da margem;
 - Um card-resumo por módulo (Meu estoque, Meu preço e Meu cliente), com acesso à tela correspondente;
 - Barra de navegação inferior (Início, Meu estoque, Meu preço, Meu cliente e Sobre).
 
@@ -212,9 +229,11 @@ Ref: item_venda.produto_id > produto.id
 - Indicadores de produtos em alta, encalhados e para repor;
 - Gráfico de rosca com os produtos por situação;
 - Lista de recomendações (reposição e estratégia para produtos encalhados);
-- Lista de oportunidades (produtos em alta que a loja ainda não possui).
+- Lista de oportunidades (produtos em alta que a loja ainda não possui);
+- Botão **Importar / Sincronizar**, que importa o arquivo de estoque da loja;
+- Botão **Gerenciar produtos**, que abre o cadastro de produtos (seção 6.8).
 
-**Requisitos atendidos:** RF03, RNF01 e RNF02.
+**Requisitos atendidos:** RF01, RF03, RNF01, RNF02 e RNF03.
 
 **Dados utilizados:** `produto`, `item_venda`, `venda` e `tendencia`.
 
@@ -231,9 +250,10 @@ Ref: item_venda.produto_id > produto.id
 **Elementos principais:**
 - Indicadores de produtos fora e dentro da margem e diferença média;
 - Gráfico de barras com a diferença percentual por produto e a linha da margem competitiva;
-- Alertas de preço com o valor da loja, o valor do mercado, o e-commerce de origem e a evolução da diferença.
+- Alertas de preço com o valor da loja, o valor do mercado, o e-commerce de origem e a evolução da diferença;
+- Botão **Preços de concorrentes**, que abre o cadastro de preços dos concorrentes (seção 6.8).
 
-**Requisitos atendidos:** RF05, RNF01 e RNF02.
+**Requisitos atendidos:** RF04, RF05, RNF01 e RNF02.
 
 **Dados utilizados:** `produto` e `preco_concorrente`.
 
@@ -250,7 +270,8 @@ Ref: item_venda.produto_id > produto.id
 **Elementos principais:**
 - Indicadores de clientes por nível (Iniciante, Intermediário e Profissional);
 - Gráfico combinado com o total de clientes e os clientes ativos por nível;
-- Lista de clientes com nível, data da última compra e sugestão de produto.
+- Lista de clientes com nível, data da última compra e sugestão de produto;
+- Botão **Gerenciar clientes**, que abre o cadastro de clientes (seção 6.8).
 
 **Requisitos atendidos:** RF06, RF07 e RNF01.
 
@@ -269,6 +290,8 @@ Ref: item_venda.produto_id > produto.id
 
 **Elementos principais:**
 - Lista numerada com o nome completo de todos os integrantes;
+- Quantidade de registros em cada tabela do banco local;
+- Botão **Restaurar dados de exemplo**, que apaga as alterações e grava novamente a carga inicial;
 - Logo, nome e slogan do Tuna.
 
 **Requisitos atendidos:** RF08.
@@ -294,7 +317,7 @@ Ref: item_venda.produto_id > produto.id
 
 **Navegação entre telas:**
 - Todas as telas, exceto a principal, compartilham a mesma **barra de navegação inferior** (Início, Meu estoque, Meu preço, Meu cliente e Sobre), que permite ir de qualquer tela para outra diretamente;
-- O item da tela atual aparece destacado na barra, e por isso o aplicativo não usa botão de voltar;
+- O item da tela atual aparece destacado na barra; as telas de cadastro (seção 6.8) têm botão de voltar para a tela do módulo;
 - Para simplificar o diagrama, as setas mostram apenas o fluxo principal a partir da Home, e a navegação direta pela barra não foi desenhada entre todas as telas.
 
 **Requisitos atendidos:** RNF04 (interface simples e objetiva) e RF08 (acesso à tela Sobre).
@@ -305,128 +328,117 @@ Ref: item_venda.produto_id > produto.id
 
 ---
 
+### 6.8 Telas de cadastro (CRUD)
+
+**Objetivo:** permitir que o lojista mantenha os dados do banco local: incluir, consultar, editar e excluir registros.
+
+São três telas, uma por módulo, todas com o mesmo funcionamento:
+
+| Tela | Acesso | Tabela | Campos do formulário |
+|---|---|---|---|
+| **Produtos** | Meu estoque → Gerenciar produtos | `produto` | código, nome, categoria, marca, preço e quantidade |
+| **Preços dos concorrentes** | Meu preço → Preços de concorrentes | `preco_concorrente` | produto, concorrente, preço, fonte e data da coleta |
+| **Clientes** | Meu cliente → Gerenciar clientes | `cliente` | nome, telefone, e-mail e nível |
+
+**Elementos principais:**
+- Campo de busca para consultar os registros;
+- Lista de registros, cada um com os botões **editar** e **excluir**;
+- Botão **+** para incluir um novo registro;
+- Formulário com validação dos campos obrigatórios, de valores numéricos e de códigos/telefones repetidos;
+- Confirmação antes de excluir. Quando o registro tem dependências (por exemplo, um produto com vendas ou preços de concorrentes), o app avisa quantos registros relacionados também serão excluídos, e a exclusão é feita em uma única transação.
+
+Qualquer alteração aparece na hora nas telas de análise (Home, Meu estoque, Meu preço e Meu cliente), porque elas são recalculadas a partir das tabelas.
+
+**Requisitos atendidos:** RF01, RF04, RF06, RNF01 e RNF03.
+
+**Dados utilizados:** `produto`, `preco_concorrente`, `cliente` e, nas exclusões, `venda` e `item_venda`.
+
+---
+
 ## 7. Geração do arquivo APK
 
-O aplicativo Tuna será desenvolvido utilizando Ionic com Angular e TypeScript, juntamente com o Capacitor, responsável por integrar a aplicação ao ambiente nativo Android. Para gerar o arquivo APK, será utilizado o Android Studio, que permitirá realizar a compilação do projeto e disponibilizar o aplicativo para instalação em dispositivos compatíveis.
+O Tuna foi desenvolvido com Ionic, Angular e TypeScript, e o Capacitor integra a aplicação ao Android nativo. O APK é gerado pelo Gradle, pela linha de comando ou pelo Android Studio.
 
 ---
 
 ### 7.1. Ferramentas necessárias
 
-Para realizar a geração do APK, serão utilizadas as seguintes ferramentas:
+| Ferramenta | Versão usada | Observação |
+|---|---|---|
+| **Node.js e npm** | Node 22.22, 24.15 ou 26+ | Executa os comandos do projeto e instala as dependências |
+| **Android Studio** | versão atual | Instala o Android SDK e o emulador |
+| **Android SDK** | API 36 (mínimo API 24) | Instalado pelo SDK Manager do Android Studio |
+| **JDK** | **21** | Obrigatório para o Gradle 8.14 do projeto. O JDK que vem com as versões mais novas do Android Studio (JBR 25) **não funciona** e gera o erro `Unsupported class file major version 69` |
 
-- **Node.js e npm:** necessários para executar os comandos do projeto e gerenciar suas dependências.
-- **Ionic CLI:** utilizado para executar os comandos de compilação da aplicação desenvolvida com Ionic e Angular.
-- **Capacitor:** responsável por integrar a aplicação web ao ambiente nativo Android.
-- **Android Studio:** utilizado para abrir o projeto Android, configurar a compilação e gerar o arquivo APK.
-- **Android SDK:** conjunto de ferramentas necessário para compilar e executar aplicativos Android.
+> **Configurando o JDK 21 no Android Studio:** *Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK*, e selecione o JDK 21 (por exemplo, o Eclipse Temurin 21).
 
----  
+---
 
 ### 7.2. Etapas para geração do APK
 
-A geração do arquivo APK seguirá as etapas descritas abaixo:
-
-**1. Preparação do ambiente**
-
-Inicialmente, será necessário instalar as ferramentas de desenvolvimento, obter o código-fonte do projeto e instalar suas dependências. Após abrir o terminal na pasta raiz do projeto, será executado o comando:
+**1. Obter o código e instalar as dependências**
 
 ```bash
+git clone https://github.com/MMParaiba-collab/Tuna.git
+cd Tuna
 npm install
 ```
 
-Também será necessário garantir que o Ionic CLI e as ferramentas do Android estejam instalados e configurados corretamente.
-
-<br>
-
-**2. Compilação da aplicação**
-
-Será executado o comando abaixo para compilar a aplicação Ionic com Angular:
+**2. Compilar a aplicação web**
 
 ```bash
-ionic build
+npm run build
 ```
 
-Esse procedimento gera os arquivos da aplicação web que serão utilizados na versão móvel.
+Os arquivos compilados ficam na pasta `www/`.
 
-<br>
-
-**3. Configuração e sincronização com o Capacitor**
-
-Caso a plataforma Android ainda não tenha sido adicionada ao projeto, será necessário realizar essa configuração inicialmente:
-
-```bash
-npx cap add android
-```
-
-Após a preparação da plataforma Android e a compilação da aplicação, será executado o seguinte comando:
+**3. Copiar a aplicação para o projeto Android**
 
 ```bash
 npx cap sync android
 ```
 
-Essa etapa copia os arquivos compilados da aplicação e sincroniza as configurações e os plugins necessários com o projeto nativo Android.
+Esse comando copia o conteúdo de `www/` e configura os plugins nativos (entre eles o SQLite) no projeto Android.
 
-<br>
+**4. Gerar o APK**
 
-**4. Abertura do projeto Android**
-
-Em seguida, o projeto será aberto no Android Studio por meio do comando:
+Pela linha de comando (com a variável `JAVA_HOME` apontando para o JDK 21):
 
 ```bash
-npx cap open android
+cd android
+./gradlew assembleDebug        # no Windows: gradlew.bat assembleDebug
 ```
 
-No Android Studio, será realizada a verificação da configuração do projeto, do Android SDK e de suas dependências antes da compilação.
+Ou pelo Android Studio: `npx cap open android` e, depois da sincronização do Gradle, *Build → Build Bundle(s) / APK(s) → Build APK(s)*.
 
-<br>
+**5. Localizar e instalar o APK**
 
-**5. Geração do arquivo APK**
+O arquivo gerado fica em:
 
-No Android Studio, será possível gerar o arquivo APK pelo menu Build. Para uma versão de testes, poderá ser utilizada a opção Build Bundle(s) / APK(s) > Build APK(s).
+```
+android/app/build/outputs/apk/debug/app-debug.apk
+```
 
-Para uma versão de distribuição, deverá ser utilizada a opção Generate Signed Bundle / APK, selecionando APK e configurando a assinatura digital necessária para gerar uma versão assinada do aplicativo.
+Para instalar no emulador ou em um celular conectado por USB:
 
-<br>
+```bash
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
 
-**6. Localização do arquivo gerado**
-
-Após a conclusão bem-sucedida da compilação, o arquivo APK poderá ser localizado dentro da estrutura do projeto Android, normalmente no diretório:
-`android/app/build/outputs/apk/`
-
-Os arquivos poderão estar organizados em subdiretórios, como debug ou release, dependendo do tipo de compilação realizada.
-
-O APK gerado poderá ser transferido para um dispositivo Android compatível para instalação e realização de testes.
+> Se o celular tiver a versão 1.0.0 instalada (que aparecia como "temp-app"), desinstale-a antes: as duas versões foram assinadas em computadores diferentes e o Android não permite atualizar uma pela outra.
 
 ---
 
-**7.3. Considerações finais**
-
-A utilização do Ionic, Angular e TypeScript, em conjunto com o Capacitor e o Android Studio, permitirá transformar o código-fonte do Tuna em um aplicativo instalável em dispositivos Android.
-
-Após a geração do APK, serão realizados testes para verificar o funcionamento das telas, a navegação e as funcionalidades implementadas, incluindo o acesso aos dados armazenados localmente no banco SQLite.
-
-A geração de uma versão assinada será necessária para a distribuição da versão de lançamento. As chaves e credenciais utilizadas na assinatura deverão ser armazenadas de forma segura, sem serem publicadas no repositório do projeto.
-
----
-
-**7.4. Referências**
+### 7.3. Referências
 
 - [Ionic Framework – Desenvolvimento de aplicativos para Android](https://ionicframework.com/docs/developing/android)
-
-- [Ionic Framework – Implantação de aplicativos móveis com Angular](https://ionicframework.com/docs/angular/your-first-app/deploying-mobile)
-
 - [Capacitor – Configuração do ambiente de desenvolvimento](https://capacitorjs.com/docs/getting-started/environment-setup)
-
-- [Android Developers – Preparação e geração do aplicativo para distribuição](https://developer.android.com/build/build-for-release)
-
+- [Android Developers – Criar o app pela linha de comando](https://developer.android.com/build/building-cmdline)
 - [Android Developers – Assinatura de aplicativos Android](https://developer.android.com/studio/publish/app-signing)
 
 ---
 
 ## 8. Tecnologias, bibliotecas e linguagens
-
-O aplicativo Tuna será construído com as tecnologias listadas abaixo.
 
 ---
 
@@ -434,10 +446,10 @@ O aplicativo Tuna será construído com as tecnologias listadas abaixo.
 
 | Linguagem | Uso no Tuna | Link |
 |---|---|---|
-| **TypeScript** | Linguagem principal do aplicativo (telas, serviços, sincronização e regras de análise) | [typescriptlang.org](https://www.typescriptlang.org) |
+| **TypeScript** | Linguagem principal do aplicativo (telas, serviços, importação e regras de análise) | [typescriptlang.org](https://www.typescriptlang.org) |
 | **HTML5** | Estrutura das telas | [developer.mozilla.org](https://developer.mozilla.org/pt-BR/docs/Web/HTML) |
-| **SCSS / CSS3** | Estilização das telas | [sass-lang.com](https://sass-lang.com) |
-| **SQL (SQLite)** | Criação das tabelas e consultas do banco de dados local | [sqlite.org/lang](https://www.sqlite.org/lang.html) |
+| **SCSS / CSS3** | Estilização das telas e desenho dos gráficos | [sass-lang.com](https://sass-lang.com) |
+| **SQL (SQLite)** | Criação das tabelas, consultas, inclusões, alterações e exclusões no banco local | [sqlite.org/lang](https://www.sqlite.org/lang.html) |
 
 ---
 
@@ -445,9 +457,9 @@ O aplicativo Tuna será construído com as tecnologias listadas abaixo.
 
 | Framework | Uso no Tuna | Link |
 |---|---|---|
-| **Ionic Framework** | Componentes de interface mobile (cards, listas, barra de navegação inferior) | [ionicframework.com](https://ionicframework.com) |
-| **Angular** | Estrutura da aplicação (páginas, rotas e serviços) | [angular.dev](https://angular.dev) |
-| **Capacitor** | Integração com o Android nativo e geração do projeto para o APK | [capacitorjs.com](https://capacitorjs.com) |
+| **Ionic Framework 9** | Componentes de interface mobile (cards, listas, formulários, alertas e barra de navegação inferior) | [ionicframework.com](https://ionicframework.com) |
+| **Angular 22** | Estrutura da aplicação (páginas, rotas e serviços). As telas usam *signals* para se atualizar sempre que os dados do banco mudam | [angular.dev](https://angular.dev) |
+| **Capacitor 8** | Integração com o Android nativo e geração do projeto para o APK | [capacitorjs.com](https://capacitorjs.com) |
 
 ---
 
@@ -455,18 +467,18 @@ O aplicativo Tuna será construído com as tecnologias listadas abaixo.
 
 | Tecnologia | Uso no Tuna | Link |
 |---|---|---|
-| **SQLite** | Banco de dados local, no próprio celular, que mantém o app funcionando sem internet | [sqlite.org](https://www.sqlite.org) |
+| **SQLite** | Banco de dados no próprio celular, que mantém o app funcionando sem internet | [sqlite.org](https://www.sqlite.org) |
 | **@capacitor-community/sqlite** | Plugin que conecta o aplicativo ao banco SQLite | [github.com/capacitor-community/sqlite](https://github.com/capacitor-community/sqlite) |
 
 ---
 
-### 8.4. Bibliotecas
+### 8.4. Bibliotecas e recursos
 
-| Biblioteca | Uso no Tuna | Link |
+| Biblioteca / recurso | Uso no Tuna | Link |
 |---|---|---|
-| **Angular HttpClient** | Obtenção dos dados da loja, tendências e preços dos e-commerces quando houver internet (RF01, RF02, RF04 e RF06) | [angular.dev/guide/http](https://angular.dev/guide/http) |
-| **@capacitor/network** | Verificação da conexão com a internet para iniciar a sincronização | [capacitorjs.com/docs/apis/network](https://capacitorjs.com/docs/apis/network) |
-| **Chart.js** | Gráficos das telas Meu estoque, Meu preço e Meu cliente | [chartjs.org](https://www.chartjs.org) |
+| **Fetch API** | Leitura do arquivo de importação do estoque (botão Importar / Sincronizar) | [developer.mozilla.org](https://developer.mozilla.org/pt-BR/docs/Web/API/Fetch_API) |
+| **Ionicons** | Ícones das telas | [ionic.io/ionicons](https://ionic.io/ionicons) |
+| **SVG e CSS** | Gráficos das telas Meu estoque, Meu preço e Meu cliente (rosca, barras e linha), desenhados sem biblioteca externa | [developer.mozilla.org](https://developer.mozilla.org/pt-BR/docs/Web/SVG) |
 
 ---
 
@@ -475,8 +487,9 @@ O aplicativo Tuna será construído com as tecnologias listadas abaixo.
 | Ferramenta | Uso no Tuna | Link |
 |---|---|---|
 | **Node.js e npm** | Execução do projeto e gerenciamento das dependências | [nodejs.org](https://nodejs.org) |
-| **Ionic CLI** | Criação, execução e compilação do projeto | [ionicframework.com/docs/cli](https://ionicframework.com/docs/cli) |
+| **Angular CLI** | Execução e compilação do projeto | [angular.dev/tools/cli](https://angular.dev/tools/cli) |
 | **Android Studio e Android SDK** | Emulador e geração do arquivo APK | [developer.android.com/studio](https://developer.android.com/studio) |
+| **JDK 21** | Compilação do projeto Android pelo Gradle | [adoptium.net](https://adoptium.net) |
 | **Visual Studio Code** | Editor de código | [code.visualstudio.com](https://code.visualstudio.com) |
 | **dbdiagram.io (DBML)** | Modelagem do diagrama ER do banco de dados | [dbdiagram.io](https://dbdiagram.io) |
 | **Git e GitHub** | Controle de versão e repositório do projeto | [github.com](https://github.com) |
@@ -485,68 +498,70 @@ O aplicativo Tuna será construído com as tecnologias listadas abaixo.
 
 ### 8.6. Instalação das dependências
 
+Todas as dependências estão no `package.json`. Basta executar, na pasta do projeto:
+
 ```bash
-npm install -g @ionic/cli
-npm install @capacitor-community/sqlite @capacitor/network chart.js
+npm install
 ```
-
-
 
 ---
 
-### 9. Banco de dados local
+## 9. Banco de dados local
 
-Para armazenar os dados do aplicativo Tuna, será utilizado o SQLite, que permite salvar informações diretamente no dispositivo. Dessa forma, o usuário poderá consultar os dados mesmo quando não tiver acesso à internet.
-
-A implementação será realizada utilizando Ionic com Angular e Capacitor. Para conectar o aplicativo ao banco de dados, será utilizada a biblioteca `@capacitor-community/sqlite`.
+O Tuna guarda todos os dados no SQLite, diretamente no aparelho, e por isso funciona sem internet. A conexão é feita pelo plugin `@capacitor-community/sqlite`, e todo o acesso ao banco fica concentrado no serviço `src/app/services/database.service.ts`.
 
 ### 9.1. Organização das tabelas
 
-O banco de dados será dividido em tabelas para facilitar o armazenamento e a consulta das informações:
+| Tabela | Conteúdo | Colunas |
+|---|---|---|
+| **produto** | Produtos da loja: código, nome, categoria, marca, preço e quantidade em estoque | 8 |
+| **tendencia** | Tendências de mercado: categoria, marca, índice de popularidade, fonte e data da coleta | 6 |
+| **preco_concorrente** | Preços encontrados nos e-commerces, ligados ao produto correspondente | 6 |
+| **cliente** | Clientes: nome, telefone, e-mail e nível | 6 |
+| **venda** | Vendas realizadas, com o cliente, a data e o valor total | 4 |
+| **item_venda** | Produtos, quantidades e preços de cada venda | 5 |
+| **sync_log** | Histórico das importações: tipo, data, situação e quantidade de registros | 5 |
 
-- **produto:** armazenará os produtos cadastrados, como código, nome, categoria, marca, preço e quantidade em estoque.
-- **tendencia:** guardará informações sobre tendências de mercado, incluindo categoria, marca, índice de popularidade, fonte e data da coleta.
-- **preco_concorrente:** armazenará os preços encontrados nos concorrentes, relacionando cada preço ao produto correspondente.
-- **cliente:** terá os dados dos clientes, como nome, telefone, e-mail e nível de classificação.
-- **venda:** registrará as vendas realizadas, com a data e o valor total.
-- **item_venda:** armazenará os produtos e as quantidades de cada venda.
-- **sync_log:** guardará o histórico das sincronizações, incluindo data, situação e quantidade de registros atualizados.
+**Relacionamentos:** `preco_concorrente → produto`, `venda → cliente`, `item_venda → venda` e `item_venda → produto`.
 
-### 9.2. Como será feita a sincronização
+### 9.2. Primeira execução
 
-Quando o dispositivo estiver conectado à internet, o aplicativo poderá buscar informações atualizadas, como produtos, tendências, preços dos concorrentes e dados dos clientes.
+Na primeira vez em que o app é aberto, o serviço cria as tabelas e grava um conjunto de **dados de exemplo** (8 produtos, 6 clientes, 10 vendas, 11 preços de concorrentes e 8 tendências) em uma única transação, registrando `CARGA_INICIAL` na `sync_log`. Esses dados podem ser editados e excluídos normalmente e, se necessário, restaurados pela tela Sobre.
 
-Depois de receber essas informações, o aplicativo fará a validação e salvará os dados no SQLite. Assim, as informações continuarão disponíveis para consulta mesmo quando o usuário estiver offline.
+### 9.3. Importação (Importar / Sincronizar)
 
-Caso aconteça algum erro durante a sincronização, os dados que já estão salvos no dispositivo deverão ser preservados. Para isso, serão utilizadas transações no banco de dados. Se tudo ocorrer corretamente, as alterações serão confirmadas; caso contrário, serão canceladas.
+O botão **Importar / Sincronizar** lê o arquivo `src/assets/dados/importacao-estoque.json`, que representa a exportação do sistema de gestão da loja. Para cada produto do arquivo:
 
-Também será registrado o histórico de cada sincronização, permitindo consultar quando ela aconteceu e se foi concluída com sucesso. O aplicativo deverá mostrar a data da última atualização dos dados.
+- se o **código já existe** no banco, o produto é **atualizado** (preço, quantidade etc.);
+- se o código é **novo**, o produto é **incluído**.
 
-### 9.3. Utilização dos dados no aplicativo
+Toda a importação acontece em uma **transação**: se ocorrer qualquer erro, nada é gravado e os dados anteriores são preservados (RNF03). Ao final, o app grava uma linha `IMPORTACAO_ESTOQUE` na `sync_log` e mostra quantos produtos foram incluídos e atualizados. A data da última atualização aparece na Home (RNF02).
 
-As informações armazenadas serão utilizadas nas principais funcionalidades do Tuna:
+### 9.4. Cadastro, edição e exclusão
 
-- **Meu Estoque:** permitirá consultar os produtos, suas quantidades e informações relacionadas às tendências.
-- **Meu Preço:** utilizará os preços dos produtos e dos concorrentes para facilitar a comparação.
-- **Meu Cliente:** permitirá consultar os clientes e seu histórico de compras, ajudando na classificação e na identificação de produtos que podem ser interessantes para cada cliente.
+As telas de cadastro (seção 6.8) executam `INSERT`, `UPDATE` e `DELETE` nas tabelas `produto`, `preco_concorrente` e `cliente`. Ao excluir um produto ou um cliente, os registros que dependem dele (preços, vendas e itens de venda) são excluídos juntos, na mesma transação, para não deixar registros órfãos.
+
+### 9.5. Utilização dos dados no aplicativo
+
+Depois de cada alteração, o serviço lê novamente as tabelas e recalcula as análises, que são exibidas imediatamente:
+
+- **Meu estoque:** cruza `produto`, `venda`, `item_venda` e `tendencia`. Um produto está **encalhado** quando tem estoque e não vende há 60 dias ou mais, **em alta** quando a tendência da sua categoria/marca tem índice 70 ou mais e **para repor** quando tem 2 unidades ou menos.
+- **Meu preço:** compara o preço de cada produto com o menor preço mais recente encontrado em `preco_concorrente` e alerta quando a diferença passa de 10%.
+- **Meu cliente:** usa `cliente`, `venda` e `item_venda` para mostrar os níveis, os clientes ativos e a sugestão de produto para cada nível.
 
 ---
 
-### 10. Arquivo APK e Vídeo
+## 10. Arquivo APK e Vídeo
 
-[![Baixar APK](https://img.shields.io/badge/Download-APK-blue?style=for-the-badge&logo=android)](https://github.com/MMParaiba-collab/Tuna/releases/tag/v1.0.0)
+[![Baixar APK](https://img.shields.io/badge/Download-APK%20v1.1.0-blue?style=for-the-badge&logo=android)](https://github.com/MMParaiba-collab/Tuna/releases/tag/v1.1.0)
 
-https://youtu.be/_O-o5fmphzw
+**Vídeo de demonstração (v1.1):** LINK_DO_VIDEO_NOVO
 
+---
 
+## 11. Histórico de versões
 
-
-
-
-
-
-
-
-
-
-
+| Versão | Mudanças |
+|---|---|
+| **1.0.0** | Primeira entrega: telas, banco SQLite e análises |
+| **1.1.0** | Ajustes após a avaliação: telas que não exibiam os dados no Android corrigidas; telas de cadastro (incluir, consultar, editar e excluir) para produtos, preços de concorrentes e clientes; botão Importar / Sincronizar funcionando com transação e registro na `sync_log`; sino de alertas; opção de restaurar os dados de exemplo; app renomeado para "Tuna"; projeto Android configurado para compilar em qualquer computador (JDK 21) |
